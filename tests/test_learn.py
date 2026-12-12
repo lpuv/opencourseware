@@ -17,7 +17,10 @@ async def test_search_filters_solutions(http: httpx.AsyncClient) -> None:
     assert ps6.id == "3551:18-307-integral-equations-spring-2006/ps_6"
     assert ps6.term == "Spring 2006"
     assert ps6.kind == "problem_set"
-    assert ps6.url == "https://ocw.mit.edu/courses/18-307-integral-equations-spring-2006/resources/ps_6/"
+    assert (
+        ps6.url
+        == "https://ocw.mit.edu/courses/18-307-integral-equations-spring-2006/resources/ps_6/"
+    )
 
 
 async def test_search_flags_combined(http: httpx.AsyncClient) -> None:
@@ -79,4 +82,7 @@ async def test_run_files(http: httpx.AsyncClient, recorder: Recorder) -> None:
 
 
 def test_make_http_user_agent() -> None:
-    assert make_http().headers["user-agent"] == "ocw-practice-mcp/0.1 (+https://github.com/lpuv/opencourseware)"
+    assert (
+        make_http().headers["user-agent"]
+        == "ocw-practice-mcp/0.1 (+https://github.com/lpuv/opencourseware)"
+    )

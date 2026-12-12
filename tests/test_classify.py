@@ -11,11 +11,31 @@ EX_SOL = ["Exam Solutions", "Exams"]
 @pytest.mark.parametrize(
     "title,key,tags",
     [
-        ("MIT18_06SCF11_Ses2.8sol.pdf", "courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses2-8sol/", PS_SOL),
-        ("MIT18_06SCF11_ex3s.pdf", "courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex3s/", EX_SOL),
-        ("Exam 3 solutions", "courses/18-06-linear-algebra-spring-2010/resources/mit18_06s10_exam3_s10_soln/", EX_SOL),
-        ("ES.1803 S24: Pset 6: Solutions", "courses/es-1803-differential-equations-spring-2024/resources/es1803-s24-pset6-soln/", PS_SOL),
-        ("MIT18_03SCF11_ps9_s34s.pdf", "courses/18-03sc-differential-equations-fall-2011/resources/mit18_03scf11_ps9_s34s/", PS_SOL),
+        (
+            "MIT18_06SCF11_Ses2.8sol.pdf",
+            "courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ses2-8sol/",
+            PS_SOL,
+        ),
+        (
+            "MIT18_06SCF11_ex3s.pdf",
+            "courses/18-06sc-linear-algebra-fall-2011/resources/mit18_06scf11_ex3s/",
+            EX_SOL,
+        ),
+        (
+            "Exam 3 solutions",
+            "courses/18-06-linear-algebra-spring-2010/resources/mit18_06s10_exam3_s10_soln/",
+            EX_SOL,
+        ),
+        (
+            "ES.1803 S24: Pset 6: Solutions",
+            "courses/es-1803-differential-equations-spring-2024/resources/es1803-s24-pset6-soln/",
+            PS_SOL,
+        ),
+        (
+            "MIT18_03SCF11_ps9_s34s.pdf",
+            "courses/18-03sc-differential-equations-fall-2011/resources/mit18_03scf11_ps9_s34s/",
+            PS_SOL,
+        ),
     ],
 )
 def test_solution_files(title, key, tags) -> None:
@@ -25,9 +45,21 @@ def test_solution_files(title, key, tags) -> None:
 @pytest.mark.parametrize(
     "title,key,tags",
     [
-        ("ps_6.pdf", "courses/18-307-integral-equations-spring-2006/resources/ps_6/", ["Problem Sets"]),
-        ("18.03SCF11 text: Part I Problems and Solutions", "courses/18-03sc-differential-equations-fall-2011/resources/mit18_03scf11_ps8_s33s/", PS_SOL),
-        ("Exam 3", "courses/18-06-linear-algebra-spring-2010/resources/mit18_06s10_exam3s/", ["Exams"]),
+        (
+            "ps_6.pdf",
+            "courses/18-307-integral-equations-spring-2006/resources/ps_6/",
+            ["Problem Sets"],
+        ),
+        (
+            "18.03SCF11 text: Part I Problems and Solutions",
+            "courses/18-03sc-differential-equations-fall-2011/resources/mit18_03scf11_ps8_s33s/",
+            PS_SOL,
+        ),
+        (
+            "Exam 3",
+            "courses/18-06-linear-algebra-spring-2010/resources/mit18_06s10_exam3s/",
+            ["Exams"],
+        ),
     ],
 )
 def test_not_solution_files(title, key, tags) -> None:

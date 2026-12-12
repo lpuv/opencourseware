@@ -75,9 +75,13 @@ class LearnClient:
         except httpx.HTTPStatusError as e:
             raise UpstreamError(f"MIT Learn search returned HTTP {e.response.status_code}") from e
         except httpx.HTTPError as e:
-            raise UpstreamError(f"MIT Learn search could not be reached ({type(e).__name__})") from e
+            raise UpstreamError(
+                f"MIT Learn search could not be reached ({type(e).__name__})"
+            ) from e
         except (ValueError, KeyError, TypeError) as e:
-            raise UpstreamError("MIT Learn search returned something that isn't search results") from e
+            raise UpstreamError(
+                "MIT Learn search returned something that isn't search results"
+            ) from e
 
     async def search(self, topic: str, kind: SearchKind, limit: int) -> list[ProblemItem]:
         """Problem sets and/or exams about a topic, with solution files left out."""
@@ -98,7 +102,7 @@ class LearnClient:
             psets = [i for i in items if i.kind == "problem_set"]
             exams = [i for i in items if i.kind == "exam"]
             items = [i for pair in zip(psets, exams) for i in pair]
-            items += psets[len(exams):] + exams[len(psets):]
+            items += psets[len(exams) :] + exams[len(psets) :]
         return items[:limit]
 
     async def run_files(self, run_id: int, feature_type: str) -> list[dict]:

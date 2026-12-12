@@ -23,7 +23,11 @@ def ocw_route(data_json: str | dict | None = "data_ps_6.json"):
         if url.endswith("/data.json"):
             if data_json is None:
                 return httpx.Response(404)
-            body = data_json if isinstance(data_json, dict) else json.loads((FIXTURES / data_json).read_text())
+            body = (
+                data_json
+                if isinstance(data_json, dict)
+                else json.loads((FIXTURES / data_json).read_text())
+            )
             return httpx.Response(200, json=body)
         if url == PS6_PDF:
             return httpx.Response(200, content=(FIXTURES / "text.pdf").read_bytes())
@@ -56,7 +60,9 @@ async def test_resolve_missing_file(tmp_path: Path) -> None:
         await fetcher.resolve(PS6)
 
 
-@pytest.mark.parametrize("file", ["https://evil.example/x.pdf", "//evil.example/x.pdf", "/elsewhere/x.pdf"])
+@pytest.mark.parametrize(
+    "file", ["https://evil.example/x.pdf", "//evil.example/x.pdf", "/elsewhere/x.pdf"]
+)
 async def test_resolve_rejects_foreign_file(tmp_path: Path, file: str) -> None:
     data = json.loads((FIXTURES / "data_ps_6.json").read_text()) | {"file": file}
     fetcher, _ = make_fetcher(tmp_path, ocw_route(data))

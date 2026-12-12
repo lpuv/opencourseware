@@ -21,7 +21,7 @@ _SOLUTION_FEATURE: dict[str, str] = {
     "problem_set": "Problem Set Solutions",
 }
 
-_PDF_SUFFIX = re.compile(r"[-_]pdf$")
+_PDF_SUFFIX = re.compile(r"[-_]?pdf$")
 _MARKER = re.compile(r"[-_.]?(soln|sol|solutions?|answers|qa|prob|probs|problems?|questions?)$")
 _DIGIT_MARKER = re.compile(r"(\d)[sq]$")
 _TITLE_WORDS = re.compile(r"\b(solutions?|soln|problems?|answers|with)\b")

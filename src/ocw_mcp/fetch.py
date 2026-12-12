@@ -34,6 +34,7 @@ class ResolvedFile:
     title: str
     parent_title: str
     license: str
+    feature_types: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -87,6 +88,7 @@ class Fetcher:
             title=data.get("title") or item.resource,
             parent_title=data.get("parent_title") or "",
             license=data.get("license") or "",
+            feature_types=list(data.get("learning_resource_types") or []),
         )
 
     async def pdf_path(self, item: ItemId, resolved: ResolvedFile | None = None) -> Path:
@@ -115,7 +117,9 @@ class Fetcher:
                 tmp.close()
                 tmp_path.unlink(missing_ok=True)
                 if isinstance(e, httpx.HTTPError):
-                    raise UpstreamError(f"Downloading the PDF from OCW failed ({type(e).__name__})") from e
+                    raise UpstreamError(
+                        f"Downloading the PDF from OCW failed ({type(e).__name__})"
+                    ) from e
                 raise
         tmp_path.replace(path)
         return path
@@ -142,9 +146,11 @@ def parse_pages(s: str | None, total: int) -> tuple[int, int] | None:
 
 
 def _page_text(pdf: Path, page: int) -> str:
-    return _run("pdftotext", "-layout", "-f", page, "-l", page, pdf, "-").decode(
-        "utf-8", "replace"
-    ).strip("\f\n")
+    return (
+        _run("pdftotext", "-layout", "-f", page, "-l", page, pdf, "-")
+        .decode("utf-8", "replace")
+        .strip("\f\n")
+    )
 
 
 def _render(pdf: Path, first: int, last: int) -> list[bytes]:
@@ -194,4 +200,6 @@ def extract(pdf: Path, pages: tuple[int, int] | None, mode: ExtractMode = "auto"
         body = re.sub(r"--- page \d+ ---|\s", "", text)
         if len(body) < SCANNED_CHARS_PER_PAGE * (last - first + 1):
             return _images(pdf, first, last, total)
-    return Extracted(kind="text", text=text, first=first, last=shown, total=total, truncated=truncated)
+    return Extracted(
+        kind="text", text=text, first=first, last=shown, total=total, truncated=truncated
+    )

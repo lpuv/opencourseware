@@ -25,12 +25,43 @@ def problem(resource: str) -> ItemId:
 @pytest.mark.parametrize(
     "prob,title,expected,others",
     [
-        ("mit18_06scf11_ex3", "MIT18_06SCF11_ex3.pdf", "mit18_06scf11_ex3s", ["mit18_06scf11_ex1s", "mit18_06scf11_final_exs"]),
+        (
+            "mit18_06scf11_ex3",
+            "MIT18_06SCF11_ex3.pdf",
+            "mit18_06scf11_ex3s",
+            ["mit18_06scf11_ex1s", "mit18_06scf11_final_exs"],
+        ),
         ("ps_6", "ps_6.pdf", "ps_6_sol", ["ps_16_sol"]),
-        ("mit18_06s10_exam3_s10", "Exam 3", "mit18_06s10_exam3_s10_soln", ["mit18_06s10_exam2_s10_soln"]),
-        ("mit18_06scf11_ses2-8prob", "MIT18_06SCF11_Ses2.8prob.pdf", "mit18_06scf11_ses2-8sol", ["mit18_06scf11_ses2-9sol"]),
-        ("mit18_03scf11_ps9_s34q", "MIT18_03SCF11_ps9_s34q.pdf", "mit18_03scf11_ps9_s34s", ["mit18_03scf11_ps9_ii_s34s"]),
-        ("mites_1803_s24_probsect-week8_pdf", "ES.1803 S24: Recitation 08: Problems", "mites_1803_s24_probsect-week8-qa_pdf", ["mites_1803_s24_probsect-week13-qa_pdf"]),
+        (
+            "mit18_06s10_exam3_s10",
+            "Exam 3",
+            "mit18_06s10_exam3_s10_soln",
+            ["mit18_06s10_exam2_s10_soln"],
+        ),
+        (
+            "mit18_06scf11_ses2-8prob",
+            "MIT18_06SCF11_Ses2.8prob.pdf",
+            "mit18_06scf11_ses2-8sol",
+            ["mit18_06scf11_ses2-9sol"],
+        ),
+        (
+            "mit18_03scf11_ps9_s34q",
+            "MIT18_03SCF11_ps9_s34q.pdf",
+            "mit18_03scf11_ps9_s34s",
+            ["mit18_03scf11_ps9_ii_s34s"],
+        ),
+        (
+            "mit18_03s10_ps7pdf",
+            "MIT18_03S10_ps7.pdf",
+            "mit18_03s10_ps7spdf",
+            ["mit18_03s10_ps1spdf", "mit18_03s10_ps17spdf"],
+        ),
+        (
+            "mites_1803_s24_probsect-week8_pdf",
+            "ES.1803 S24: Recitation 08: Problems",
+            "mites_1803_s24_probsect-week8-qa_pdf",
+            ["mites_1803_s24_probsect-week13-qa_pdf"],
+        ),
     ],
 )
 def test_match_confident(prob: str, title: str, expected: str, others: list[str]) -> None:
@@ -45,7 +76,10 @@ def test_match_by_title() -> None:
 
 def test_match_ambiguous_returns_candidates() -> None:
     candidates = [cand("mit18_03scf11_ps9_s34s"), cand("mit18_03scf11_ps9_ii_s34s")]
-    assert match_solution(problem("mit18_03scf11_ps9"), "MIT18_03SCF11_ps9.pdf", candidates) == candidates
+    assert (
+        match_solution(problem("mit18_03scf11_ps9"), "MIT18_03SCF11_ps9.pdf", candidates)
+        == candidates
+    )
 
 
 def test_match_no_candidates() -> None:
@@ -74,7 +108,9 @@ async def test_list_course() -> None:
     items = await list_course(learn, 2419)
     titles = [i.title for i in items]
     assert "MIT18_03SCF11_ps9_s34s.pdf" not in titles
-    assert titles.index("MIT18_03SCF11_ps8_II_s33q.pdf") < titles.index("MIT18_03SCF11_ps9_II_s34q.pdf")
+    assert titles.index("MIT18_03SCF11_ps8_II_s33q.pdf") < titles.index(
+        "MIT18_03SCF11_ps9_II_s34q.pdf"
+    )
 
 
 def test_natural_sort() -> None:

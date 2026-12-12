@@ -14,7 +14,9 @@ from dataclasses import dataclass
 OCW_BASE = "https://ocw.mit.edu"
 
 _ID_RE = re.compile(r"^(\d{1,9}):([a-z0-9][a-z0-9-]{0,150})/([a-z0-9][a-z0-9_.-]{0,150})$")
-_KEY_RE = re.compile(r"^courses/([a-z0-9][a-z0-9-]{0,150})/resources/([a-z0-9][a-z0-9_.-]{0,150})/$")
+_KEY_RE = re.compile(
+    r"^courses/([a-z0-9][a-z0-9-]{0,150})/resources/([a-z0-9][a-z0-9_.-]{0,150})/$"
+)
 
 
 class InvalidId(ValueError):
