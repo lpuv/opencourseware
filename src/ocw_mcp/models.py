@@ -26,3 +26,10 @@ class SolutionCandidate(BaseModel):
     id: str
     title: str
     url: str
+
+
+class SearchResult(BaseModel):
+    """Search or listing results, with a note for the model when there's nothing to show."""
+
+    items: list[ProblemItem]
+    note: str | None = None

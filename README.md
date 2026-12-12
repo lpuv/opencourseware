@@ -11,7 +11,7 @@ cached on disk.
 
 | tool | what it does |
 | --- | --- |
-| `search_problems(topic, kind, limit)` | problem sets and/or exams about a topic, solution files left out |
+| `search_problems(topic, kind, limit)` | problem sets and/or exams about a topic, solution files left out (with a note when nothing matches) |
 | `get_problem(id, pages, format)` | the file as text, page images, or the original PDF |
 | `get_solution(id, format)` | the matching solution file, or the candidates when it can't tell |
 | `list_course_problems(course_id)` | every problem set and exam in one course |

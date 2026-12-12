@@ -74,7 +74,7 @@ async def test_pdf_cached(tmp_path: Path) -> None:
     fetcher, recorder = make_fetcher(tmp_path, ocw_route())
     first = await fetcher.pdf_path(PS6)
     second = await fetcher.pdf_path(PS6)
-    assert first == second == tmp_path / "pdf" / "3551" / PS6.course_slug / "ps_6.pdf"
+    assert first == second == tmp_path / "pdf" / PS6.course_slug / "ps_6.pdf"
     assert sum(1 for r in recorder.requests if str(r.url) == PS6_PDF) == 1
 
 
@@ -142,3 +142,60 @@ def test_text_capped(monkeypatch: pytest.MonkeyPatch) -> None:
     result = extract(FIXTURES / "text.pdf", None)
     assert len(result.text) <= 100
     assert result.truncated
+
+
+async def test_pdf_not_pdf_bytes_not_cached(tmp_path: Path) -> None:
+    def html(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == PS6_PDF:
+            return httpx.Response(200, text="<html>maintenance</html>")
+        return ocw_route()(request)
+
+    fetcher, _ = make_fetcher(tmp_path, html)
+    with pytest.raises(UpstreamError, match="isn't a PDF"):
+        await fetcher.pdf_path(PS6)
+    assert not list(tmp_path.rglob("*.pdf"))
+    fetcher, _ = make_fetcher(tmp_path, ocw_route())
+    assert (await fetcher.pdf_path(PS6)).read_bytes().startswith(b"%PDF")
+
+
+async def test_resolve_non_dict(tmp_path: Path) -> None:
+    fetcher, _ = make_fetcher(tmp_path, lambda r: httpx.Response(200, json=[1, 2]))
+    with pytest.raises(UpstreamError, match="unreadable"):
+        await fetcher.resolve(PS6)
+
+
+async def test_cache_ignores_run_id(tmp_path: Path) -> None:
+    fetcher, recorder = make_fetcher(tmp_path, ocw_route())
+    await fetcher.pdf_path(PS6)
+    other = ItemId(999999999, PS6.course_slug, PS6.resource)
+    assert await fetcher.pdf_path(other) == await fetcher.pdf_path(PS6)
+    assert sum(1 for r in recorder.requests if str(r.url) == PS6_PDF) == 1
+
+
+def test_extract_scanned_auto_is_cheap(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    real = fetch._run
+
+    def counting(*args):
+        calls.append(str(args[0]))
+        return real(*args)
+
+    monkeypatch.setattr(fetch, "_run", counting)
+    result = extract(FIXTURES / "scanned7.pdf", None, total=7)
+    assert result.kind == "images"
+    assert calls.count("pdfinfo") == 0
+    assert calls.count("pdftotext") <= 1
+
+
+def test_extract_text_single_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    real = fetch._run
+
+    def counting(*args):
+        calls.append(str(args[0]))
+        return real(*args)
+
+    monkeypatch.setattr(fetch, "_run", counting)
+    result = extract(FIXTURES / "text.pdf", None, mode="text")
+    assert "--- page 2 ---" in result.text
+    assert calls.count("pdftotext") == 1

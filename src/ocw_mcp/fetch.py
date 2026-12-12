@@ -73,6 +73,8 @@ class Fetcher:
             raise UpstreamError(f"OCW could not be reached ({type(e).__name__})") from e
         except ValueError as e:
             raise UpstreamError(f"OCW sent unreadable metadata for {item.page_url()}") from e
+        if not isinstance(data, dict):
+            raise UpstreamError(f"OCW sent unreadable metadata for {item.page_url()}")
 
         file = data.get("file") or ""
         if data.get("file_type") != "application/pdf" or not file.endswith(".pdf"):
@@ -93,7 +95,8 @@ class Fetcher:
 
     async def pdf_path(self, item: ItemId, resolved: ResolvedFile | None = None) -> Path:
         """The PDF on disk, downloading it the first time."""
-        path = self.cache_dir / "pdf" / str(item.run_id) / item.course_slug / f"{item.resource}.pdf"
+        # keyed by course and resource only: the run id can't change which file this is
+        path = self.cache_dir / "pdf" / item.course_slug / f"{item.resource}.pdf"
         if path.exists():
             return path
         resolved = resolved or await self.resolve(item)
@@ -111,6 +114,12 @@ class Fetcher:
                             raise UpstreamError(
                                 f"The PDF is too large to fetch ({MAX_PDF_BYTES // 2**20} MB max); "
                                 f"open it directly: {item.page_url()}"
+                            )
+                        if size == len(chunk) and not chunk.startswith(b"%PDF-"):
+                            # e.g. an html error page served with a 200
+                            raise UpstreamError(
+                                f"OCW sent something that isn't a PDF; try again later or open "
+                                f"it directly: {item.page_url()}"
                             )
                         tmp.write(chunk)
             except BaseException as e:
@@ -145,12 +154,16 @@ def parse_pages(s: str | None, total: int) -> tuple[int, int] | None:
     raise ValueError(f"Invalid page range {s!r}: the file has {total} pages")
 
 
-def _page_text(pdf: Path, page: int) -> str:
-    return (
-        _run("pdftotext", "-layout", "-f", page, "-l", page, pdf, "-")
-        .decode("utf-8", "replace")
-        .strip("\f\n")
-    )
+def _texts(pdf: Path, first: int, last: int) -> list[str]:
+    """Text of each page in the range, from a single pdftotext run."""
+    out = _run("pdftotext", "-layout", "-f", first, "-l", last, pdf, "-").decode("utf-8", "replace")
+    pages = out.split("\f")[: last - first + 1]
+    return [p.strip("\n") for p in pages] + [""] * (last - first + 1 - len(pages))
+
+
+def _looks_scanned(texts: list[str]) -> bool:
+    chars = sum(len(re.sub(r"\s", "", t)) for t in texts)
+    return chars < SCANNED_CHARS_PER_PAGE * len(texts)
 
 
 def _render(pdf: Path, first: int, last: int) -> list[bytes]:
@@ -172,19 +185,27 @@ def _images(pdf: Path, first: int, last: int, total: int) -> Extracted:
     )
 
 
-def extract(pdf: Path, pages: tuple[int, int] | None, mode: ExtractMode = "auto") -> Extracted:
+def extract(
+    pdf: Path,
+    pages: tuple[int, int] | None,
+    mode: ExtractMode = "auto",
+    total: int | None = None,
+) -> Extracted:
     """Text for the given pages, or page images when asked or when there's no text layer."""
-    total = page_count(pdf)
+    total = total or page_count(pdf)
     first, last = pages or (1, total)
     if mode == "images":
+        return _images(pdf, first, last, total)
+    # judge the text layer from a few pages so scanned files don't cost a full text pass
+    if mode == "auto" and _looks_scanned(_texts(pdf, first, min(last, first + 2))):
         return _images(pdf, first, last, total)
 
     chunks: list[str] = []
     used = 0
     shown = first - 1
     truncated = False
-    for page in range(first, last + 1):
-        chunk = f"--- page {page} ---\n{_page_text(pdf, page)}\n"
+    for page, text in enumerate(_texts(pdf, first, last), start=first):
+        chunk = f"--- page {page} ---\n{text}\n"
         if used + len(chunk) > MAX_TEXT_CHARS:
             if not chunks:
                 chunks.append(chunk[:MAX_TEXT_CHARS])
@@ -194,12 +215,6 @@ def extract(pdf: Path, pages: tuple[int, int] | None, mode: ExtractMode = "auto"
         chunks.append(chunk)
         used += len(chunk)
         shown = page
-
-    text = "".join(chunks)
-    if mode == "auto" and not truncated:
-        body = re.sub(r"--- page \d+ ---|\s", "", text)
-        if len(body) < SCANNED_CHARS_PER_PAGE * (last - first + 1):
-            return _images(pdf, first, last, total)
     return Extracted(
-        kind="text", text=text, first=first, last=shown, total=total, truncated=truncated
+        kind="text", text="".join(chunks), first=first, last=shown, total=total, truncated=truncated
     )

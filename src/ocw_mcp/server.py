@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import base64
 import os
+import subprocess
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -24,7 +25,7 @@ from ocw_mcp.classify import contains_solutions, is_solution_file, kind_of
 from ocw_mcp.fetch import Extracted, Fetcher, ResolvedFile, extract, page_count, parse_pages
 from ocw_mcp.ids import InvalidId, ItemId, parse_item_id
 from ocw_mcp.learn import LearnClient, SearchKind, UpstreamError, make_http
-from ocw_mcp.models import ProblemItem, SolutionCandidate
+from ocw_mcp.models import SearchResult, SolutionCandidate
 from ocw_mcp.pairing import find_solution, list_course
 
 LICENSE_LINE = "License: CC BY-NC-SA 4.0 (MIT OpenCourseWare)"
@@ -92,8 +93,16 @@ class Tools:
                     ),
                 ),
             ]
-        total = await asyncio.to_thread(page_count, pdf)
-        extracted = await asyncio.to_thread(extract, pdf, parse_pages(pages, total), fmt)
+        try:
+            total = await asyncio.to_thread(page_count, pdf)
+        except (subprocess.SubprocessError, UpstreamError) as e:
+            # a broken cached copy would otherwise fail forever
+            pdf.unlink(missing_ok=True)
+            raise ToolError(
+                f"Couldn't read the PDF, so the cached copy was cleared; try again, or open "
+                f"it directly: {item.page_url()}"
+            ) from e
+        extracted = await asyncio.to_thread(extract, pdf, parse_pages(pages, total), fmt, total)
         blocks: list[Block] = [TextContent(type="text", text=_header(item, resolved, extracted))]
         if extracted.kind == "text":
             blocks.append(TextContent(type="text", text=extracted.text or ""))
@@ -108,6 +117,13 @@ class Tools:
 
     async def solution(self, item: ItemId, fmt: Format) -> list[Block]:
         resolved = await self.fetcher.resolve(item)
+        if contains_solutions(resolved.title, resolved.feature_types):
+            return [
+                TextContent(
+                    type="text",
+                    text="The solutions are included in this file; fetch it with get_problem.",
+                )
+            ]
         kind = kind_of(resolved.feature_types) or "problem_set"
         found = await find_solution(self.learn, item, resolved.title, kind)
         if isinstance(found, SolutionCandidate):
@@ -135,6 +151,8 @@ async def _guard[T](coro) -> T:
         return await coro
     except (InvalidId, UpstreamError, ValueError) as e:
         raise ToolError(str(e)) from e
+    except subprocess.SubprocessError as e:
+        raise ToolError(f"Couldn't read the PDF ({type(e).__name__})") from e
 
 
 def build_server(learn: LearnClient, fetcher: Fetcher) -> MCPServer:
@@ -148,10 +166,20 @@ def build_server(learn: LearnClient, fetcher: Fetcher) -> MCPServer:
         ],
         kind: SearchKind = "both",
         limit: Annotated[int, Field(ge=1, le=25)] = 10,
-    ) -> list[ProblemItem]:
+    ) -> SearchResult:
         """Search MIT OpenCourseWare problem sets and exams by topic. Solution files are left out;
         items with contains_solutions=true have the answers inside, so don't reveal them early."""
-        return await _guard(learn.search(topic, kind, limit))
+        items = await _guard(learn.search(topic, kind, limit))
+        if items:
+            return SearchResult(items=items)
+        what = {"problem_sets": "problem sets", "exams": "exams"}.get(kind, "problem sets or exams")
+        return SearchResult(
+            items=[],
+            note=(
+                f"No {what} matched {topic!r} (solution files are left out). Try a broader or "
+                "differently worded topic, or kind='both'."
+            ),
+        )
 
     @server.tool(annotations=_READ_ONLY)
     async def get_problem(
@@ -175,14 +203,17 @@ def build_server(learn: LearnClient, fetcher: Fetcher) -> MCPServer:
         course_id: Annotated[
             str, Field(description="The number before ':' in any item id, e.g. '3434'")
         ],
-    ) -> list[ProblemItem]:
+    ) -> SearchResult:
         """Every problem set and exam in one OCW course, to browse beyond search results."""
         run = course_id.split(":", 1)[0].strip()
         if not run.isdigit() or len(run) > 9:
             raise ToolError(
                 f"Invalid course id {course_id!r}; use the number before ':' in an item id."
             )
-        return await _guard(list_course(learn, int(run)))
+        items = await _guard(list_course(learn, int(run)))
+        if items:
+            return SearchResult(items=items)
+        return SearchResult(items=[], note="This course has no problem sets or exams on OCW.")
 
     return server
 
