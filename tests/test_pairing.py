@@ -69,6 +69,12 @@ def test_match_confident(prob: str, title: str, expected: str, others: list[str]
     assert match_solution(problem(prob), title, candidates) == cand(expected)
 
 
+@pytest.mark.parametrize("prob", ["mit18_03s10_ps3a", "mit18_03s10_ps3b"])
+def test_match_split_problem_set(prob: str) -> None:
+    candidates = [cand("mit18_03s10_ps2s"), cand("mit18_03s10_ps3s"), cand("mit18_03s10_ps13s")]
+    assert match_solution(problem(prob), f"{prob}.pdf", candidates) == cand("mit18_03s10_ps3s")
+
+
 def test_match_by_title() -> None:
     candidates = [cand("a1", "Exam 2 solutions"), cand("b2", "Exam 3 solutions")]
     assert match_solution(problem("xyz"), "Exam 3", candidates) == cand("b2", "Exam 3 solutions")

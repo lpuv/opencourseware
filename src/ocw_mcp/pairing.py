@@ -24,6 +24,8 @@ _SOLUTION_FEATURE: dict[str, str] = {
 _PDF_SUFFIX = re.compile(r"[-_]?pdf$")
 _MARKER = re.compile(r"[-_.]?(soln|sol|solutions?|answers|qa|prob|probs|problems?|questions?)$")
 _DIGIT_MARKER = re.compile(r"(\d)[sq]$")
+# split problem sets (ps3a, ps3b) usually share one solution file (ps3s)
+_PART_SUFFIX = re.compile(r"(\d)[a-d]$")
 _TITLE_WORDS = re.compile(r"\b(solutions?|soln|problems?|answers|with)\b")
 
 
@@ -50,6 +52,11 @@ def match_solution(
     by_name = [c for c in solutions if _norm_resource(c.id.rsplit("/", 1)[1]) == target]
     if len(by_name) == 1:
         return by_name[0]
+    whole = _PART_SUFFIX.sub(r"\1", target)
+    if not by_name and whole != target:
+        by_part = [c for c in solutions if _norm_resource(c.id.rsplit("/", 1)[1]) == whole]
+        if len(by_part) == 1:
+            return by_part[0]
     title = _norm_title(problem_title)
     by_title = [c for c in solutions if title and _norm_title(c.title) == title]
     if len(by_title) == 1:

@@ -11,7 +11,7 @@ from ocw_mcp.fetch import Fetcher
 from ocw_mcp.learn import LearnClient
 from ocw_mcp.server import LICENSE_LINE, build_server
 
-from .conftest import Recorder, learn_route
+from .conftest import FIXTURES, Recorder, learn_route
 from .test_fetch import PS6, ocw_route
 
 PS6_ID = PS6.encode()
@@ -196,3 +196,32 @@ async def test_get_solution_combined_file(tmp_path: Path) -> None:
             "get_solution", {"id": "3434:18-06sc-linear-algebra-fall-2011/part1"}
         )
     assert "solutions are included in this file" in result.content[0].text
+
+
+async def test_get_solution_notes_partial_coverage(tmp_path: Path) -> None:
+    pdf = (FIXTURES / "text.pdf").read_bytes()
+
+    def ocw(request: httpx.Request) -> httpx.Response:
+        if str(request.url).endswith("data.json"):
+            name = request.url.path.split("/")[-2]
+            return httpx.Response(
+                200,
+                json={
+                    "file": f"/courses/18-06sc-linear-algebra-fall-2011/{name}.pdf",
+                    "file_type": "application/pdf",
+                    "title": f"{name}.pdf",
+                    "learning_resource_types": ["Exams"],
+                    "license": "",
+                },
+            )
+        return httpx.Response(200, content=pdf)
+
+    client, _ = make_client(tmp_path, ocw=ocw)
+    async with client as c:
+        result = await c.call_tool(
+            "get_solution",
+            {"id": "3434:18-06sc-linear-algebra-fall-2011/mit18_06scf11_ex3", "format": "text"},
+        )
+    header = result.content[0].text
+    assert "mit18_06scf11_ex3s.pdf" in header
+    assert "may not cover every part" in header

@@ -127,7 +127,15 @@ class Tools:
         kind = kind_of(resolved.feature_types) or "problem_set"
         found = await find_solution(self.learn, item, resolved.title, kind)
         if isinstance(found, SolutionCandidate):
-            return await self.render(parse_item_id(found.id), None, fmt)
+            blocks = await self.render(parse_item_id(found.id), None, fmt)
+            # some courses keep part of the answers elsewhere (e.g. drills from course notes)
+            blocks[0] = TextContent(
+                type="text",
+                text=blocks[0].text
+                + "\nThis solution file may not cover every part of the problem set; check "
+                "before relying on it for a given problem.",
+            )
+            return blocks
         if not found:
             return [
                 TextContent(type="text", text="No solution file was found for this course on OCW.")
