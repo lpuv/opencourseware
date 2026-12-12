@@ -1,0 +1,20 @@
+"""What the tools hand back to the model."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+from ocw_mcp.classify import Kind
+
+
+class ProblemItem(BaseModel):
+    """One problem set or exam file on OCW."""
+
+    id: str
+    course_number: str
+    course_title: str
+    term: str
+    title: str
+    kind: Kind
+    contains_solutions: bool
+    url: str
