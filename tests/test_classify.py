@@ -41,6 +41,7 @@ def test_unsure_excludes() -> None:
 def test_contains_solutions() -> None:
     assert contains_solutions("18.03SCF11 text: Part I Problems and Solutions", PS_SOL)
     assert contains_solutions("Problems & Solution set 2", EX_SOL)
+    assert contains_solutions("Final exam with solutions", EX_SOL)
     assert not contains_solutions("ps_6.pdf", ["Problem Sets"])
     assert not contains_solutions("Problems and Solutions", ["Problem Sets"])
 

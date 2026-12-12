@@ -14,7 +14,7 @@ from typing import Literal
 
 Kind = Literal["problem_set", "exam"]
 
-_COMBINED_RE = re.compile(r"problems?\s+(and|&)\s+solutions?", re.IGNORECASE)
+_COMBINED_RE = re.compile(r"problems?\s+(and|&)\s+solutions?|\bwith\s+solutions?\b", re.IGNORECASE)
 
 
 def _has_solution_tag(feature_types: list[str]) -> bool:

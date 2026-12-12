@@ -18,3 +18,11 @@ class ProblemItem(BaseModel):
     kind: Kind
     contains_solutions: bool
     url: str
+
+
+class SolutionCandidate(BaseModel):
+    """A solution file that might belong to a given problem."""
+
+    id: str
+    title: str
+    url: str

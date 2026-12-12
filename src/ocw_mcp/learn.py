@@ -38,7 +38,7 @@ def _term(result: dict) -> str:
     return " ".join(str(p) for p in (result.get("semester"), result.get("year")) if p)
 
 
-def _to_item(result: dict) -> ProblemItem | None:
+def to_item(result: dict) -> ProblemItem | None:
     """Turn a search result into a ProblemItem, or None if it isn't a usable problem file."""
     if (result.get("platform") or {}).get("code") != "ocw":
         return None
@@ -89,7 +89,7 @@ class LearnClient:
             for result in await self._query(
                 {"q": topic, "content_feature_type": feature, "limit": fetch}
             ):
-                item = _to_item(result)
+                item = to_item(result)
                 if item and item.id not in seen:
                     seen[item.id] = item
         items = list(seen.values())
