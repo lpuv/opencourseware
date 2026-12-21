@@ -1,0 +1,12 @@
+name: bump-nix-lab
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run update-flake-lock.yml -R lpuv/nix-lab -f input=ocw-mcp
+        env:
+          GH_TOKEN: ${{ secrets.TALUSBOT_TOKEN }}
