@@ -2,6 +2,7 @@ name: bump-nix-lab
 on:
   push:
     branches: [main]
+    paths-ignore: ['.github/**', 'renovate.json', '**.md']
 permissions: {}
 jobs:
   bump:
